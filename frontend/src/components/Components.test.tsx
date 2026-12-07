@@ -42,7 +42,7 @@ describe("Shared accessible UI components and context providers", () => {
     vi.spyOn(globalThis, "fetch").mockRejectedValue("plain string error");
 
     function AuthHarness(): ReactElement {
-      const { session, loginError, signIn } = useAuth();
+      const { session, loginError, selectDemoRole } = useAuth();
       return (
         <div>
           <span>{session ? session.username : "none"}</span>
@@ -50,7 +50,7 @@ describe("Shared accessible UI components and context providers", () => {
           <button
             type="button"
             onClick={() => {
-              void signIn("demo_viewer", "password123");
+              void selectDemoRole("viewer");
             }}
           >
             Attempt Login
@@ -67,7 +67,7 @@ describe("Shared accessible UI components and context providers", () => {
     expect(screen.getByText("none")).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Attempt Login" }));
     await waitFor(() => {
-      expect(screen.getByText("Authentication failed.")).toBeInTheDocument();
+      expect(screen.getByText("Demo session failed.")).toBeInTheDocument();
     });
   });
 
@@ -228,5 +228,53 @@ describe("Shared accessible UI components and context providers", () => {
     const res = await fetchTransferAuditLogs("tok", {});
     expect(res.total).toBe(0);
     expect(fetchMock).toHaveBeenCalledWith("/api/v1/audit-logs", expect.anything());
+  });
+
+  it("falls back to HTTP status when 422 detail array has no usable msg, and formats msg without loc", async () => {
+    vi.spyOn(globalThis, "fetch")
+      .mockResolvedValueOnce(jsonResponse({ detail: [{}] }, 422))
+      .mockResolvedValueOnce(jsonResponse({ detail: [{ msg: "Body invalid" }] }, 422));
+    await expect(fetchTransferAuditLogs("tok", {})).rejects.toThrow(
+      "Request failed with status 422",
+    );
+    await expect(fetchTransferAuditLogs("tok", {})).rejects.toThrow("Body invalid");
+  });
+
+  it("calls loginUser for non-demo auth", async () => {
+    const { loginUser } = await import("../api/medisync");
+    vi.spyOn(globalThis, "fetch").mockResolvedValueOnce(
+      jsonResponse({
+        access_token: "tok",
+        token_type: "bearer",
+        expires_in_seconds: 3600,
+        username: "demo_approver",
+        role: "approver",
+        simulated_data_only: true,
+      }),
+    );
+    const res = await loginUser("demo_approver", "MediSyncDemo!2026");
+    expect(res.username).toBe("demo_approver");
+  });
+
+  it("retries once with a fresh token on 401 when unauthorizedHandler is registered", async () => {
+    const { setUnauthorizedHandler } = await import("../api/client");
+    const fetchMock = vi
+      .spyOn(globalThis, "fetch")
+      .mockResolvedValueOnce(jsonResponse({ detail: "Expired" }, 401))
+      .mockResolvedValueOnce(
+        jsonResponse({
+          items: [],
+          total: 0,
+          page: 1,
+          page_size: 20,
+          total_pages: 0,
+          simulated_data_only: true,
+        }),
+      );
+    setUnauthorizedHandler(vi.fn().mockResolvedValue("fresh-token"));
+    const res = await fetchTransferAuditLogs("stale-token", {});
+    expect(res.total).toBe(0);
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+    setUnauthorizedHandler(null);
   });
 });

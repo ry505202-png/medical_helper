@@ -20,6 +20,14 @@ class TokenType(StrEnum):
     BEARER = "bearer"
 
 
+class DemoSessionRequest(BaseModel):
+    """Strict demo-session payload accepting only viewer, pharmacist, or approver."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    role: UserRole
+
+
 class LoginRequest(BaseModel):
     """Strict login payload (extra fields such as client-asserted roles are forbidden)."""
 

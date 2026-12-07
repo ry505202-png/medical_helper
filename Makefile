@@ -40,3 +40,4 @@ test:
 coverage:
 	cd backend && ../$(VENV_BIN)/pytest --cov=app --cov-report=term-missing --cov-fail-under=90
 	cd frontend && npm run test:coverage
+

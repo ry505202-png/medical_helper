@@ -1,6 +1,7 @@
-import { useState, type ReactElement, type ReactNode, type SyntheticEvent } from "react";
+import { type ReactElement, type ReactNode } from "react";
 import { NavLink } from "react-router-dom";
 
+import type { UserRole } from "../api/types";
 import { useAuth } from "../context/useAuth";
 import { useTheme } from "../context/useTheme";
 import { StatusBadge } from "./StatusBadge";
@@ -16,18 +17,7 @@ const NAV_ITEMS: readonly { to: string; label: string }[] = [
 
 export function Layout({ children }: { children: ReactNode }): ReactElement {
   const { theme, toggleTheme } = useTheme();
-  const { session, loginError, isSigningIn, signIn, signOut } = useAuth();
-  const [username, setUsername] = useState<string>("");
-  const [password, setPassword] = useState<string>("");
-
-  const handleSubmit = (event: SyntheticEvent<HTMLFormElement>): void => {
-    event.preventDefault();
-    void signIn(username, password).then((ok) => {
-      if (ok) {
-        setPassword("");
-      }
-    });
-  };
+  const { session, loginError, isSigningIn, selectDemoRole } = useAuth();
 
   return (
     <div>
@@ -52,58 +42,30 @@ export function Layout({ children }: { children: ReactNode }): ReactElement {
               {theme === "dark" ? "Switch to Light Mode" : "Switch to Dark Mode"}
             </button>
 
-            {session ? (
-              <div style={{ display: "flex", alignItems: "center", gap: "0.5rem" }}>
-                <StatusBadge tone="ok" label={`${session.username} (${session.role})`} />
-                <button type="button" className="btn btn--secondary" onClick={signOut}>
-                  Sign Out
-                </button>
-              </div>
-            ) : (
-              <form
-                onSubmit={handleSubmit}
-                className="header-signin-form"
-                aria-label="Sign in form"
+            <div className="header-signin-form" aria-label="Demo role switcher">
+              {session && <StatusBadge tone="ok" label={`Role: ${session.role}`} />}
+              <label htmlFor="demo-role-select" className="header-label">
+                Continue as
+              </label>
+              <select
+                id="demo-role-select"
+                className="header-input"
+                value={session?.role ?? "approver"}
+                disabled={isSigningIn}
+                onChange={(e) => {
+                  void selectDemoRole(e.target.value as UserRole);
+                }}
               >
-                <label htmlFor="header-username" className="header-label">
-                  User
-                </label>
-                <input
-                  id="header-username"
-                  type="text"
-                  required
-                  minLength={3}
-                  maxLength={64}
-                  autoComplete="username"
-                  value={username}
-                  onChange={(e) => {
-                    setUsername(e.target.value);
-                  }}
-                  placeholder="demo_approver"
-                  className="header-input"
-                />
-                <label htmlFor="header-password" className="header-label">
-                  Password
-                </label>
-                <input
-                  id="header-password"
-                  type="password"
-                  required
-                  minLength={8}
-                  maxLength={128}
-                  autoComplete="current-password"
-                  value={password}
-                  onChange={(e) => {
-                    setPassword(e.target.value);
-                  }}
-                  placeholder="Password"
-                  className="header-input"
-                />
-                <button type="submit" className="btn btn--secondary" disabled={isSigningIn}>
-                  {isSigningIn ? "Signing In..." : "Sign In"}
-                </button>
-              </form>
-            )}
+                <option value="viewer">Viewer (Read-Only)</option>
+                <option value="pharmacist">Pharmacist</option>
+                <option value="approver">Approver</option>
+              </select>
+              <span className="sr-only" aria-live="polite">
+                {session
+                  ? `Active demo role: ${session.role}`
+                  : "Starting simulated demo session"}
+              </span>
+            </div>
           </div>
         </div>
 

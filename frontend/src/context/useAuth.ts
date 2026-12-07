@@ -12,7 +12,7 @@ export interface AuthContextValue {
   session: AuthSession | null;
   loginError: string | null;
   isSigningIn: boolean;
-  signIn: (username: string, password: string) => Promise<boolean>;
+  selectDemoRole: (role: UserRole) => Promise<boolean>;
   signOut: () => void;
 }
 

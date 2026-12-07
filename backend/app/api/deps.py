@@ -56,6 +56,9 @@ def require_authenticated_user(
             detail="Invalid or expired authentication token.",
         ) from exc
 
+    if settings.demo_mode and actor.username == f"demo_{actor.role.value}":
+        return actor
+
     user = db.execute(select(User).where(User.username == actor.username)).scalar_one_or_none()
     if user is None or not user.is_active or user.role != actor.role.value:
         raise HTTPException(

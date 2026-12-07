@@ -70,6 +70,13 @@ make seed
 make dev
 ```
 
+Windows PowerShell (without `make`):
+
+```powershell
+cd backend
+.\.venv\Scripts\python.exe -m app.services.seed --seed 42
+```
+
 - Frontend: `http://localhost:5173`
 - Backend API: `http://localhost:8000`
 - Interactive OpenAPI Docs: `http://localhost:8000/docs` (ReDoc: `http://localhost:8000/redoc`)
@@ -87,7 +94,11 @@ docker compose up --build
 
 ## Demo Walkthrough (Golden A/B/C Scenario)
 
-1. **Sign In**: Use the header Sign In form with `demo_approver` (password configured via `MEDISYNC_DEMO_PASSWORD`).
+1. **Sign In**: Use the header Sign In form with one of the simulated demo accounts:
+   - `demo_viewer` (read-only)
+   - `demo_pharmacist` (read + AI assistant)
+   - `demo_approver` (full access, including Demo Scenario & transfer approvals)
+   - **Simulated Password**: configured via `MEDISYNC_DEMO_PASSWORD` in `.env` (or `MediSyncDockerDemo!2026` in Docker Compose).
 2. **Launch Demo Scenario**: On **Overview**, click **Demo Scenario** (`POST /api/v1/demo/seed`) to reset the simulated dataset and open the 5-step walkthrough:
    - **Step 1 — Detect Facility A's Stockout**: `FAC-A` holds `5` usable units of `MED-X` (`~4.0 days` of supply, `CRITICAL`).
    - **Step 2 — Detect Facility B's Expiry Risk**: `FAC-B` holds `100` units of `MED-X` with an `AT_RISK` batch expiring before consumption.
@@ -134,3 +145,8 @@ cd frontend && npm run test:e2e && npm run lhci
 ## License
 
 [MIT](LICENSE)
+
+## Demo Mode (Simulated Data Only)
+
+- Local development enables `MEDISYNC_DEMO_MODE=true` in `.env.example`, exposing `POST /api/v1/auth/demo-session` with a header role picker (`Continue as`: `viewer`, `pharmacist`, `approver`).
+- Production deployments (`MEDISYNC_ENVIRONMENT=production`) reject `MEDISYNC_DEMO_MODE=true` at startup and require real password/JWT authentication via `POST /api/v1/auth/login`.

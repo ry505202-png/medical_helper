@@ -10,6 +10,7 @@ import type {
   SeedSummary,
   TokenResponse,
   TransferReviewResponse,
+  UserRole,
 } from "./types";
 
 function buildQuery(params: Record<string, string | number | undefined>): string {
@@ -151,6 +152,13 @@ export async function askAssistant(token: string, question: string): Promise<Ass
     method: "POST",
     token,
     body: { question },
+  });
+}
+
+export async function startDemoSession(role: UserRole): Promise<TokenResponse> {
+  return requestJson<TokenResponse>("/api/v1/auth/demo-session", {
+    method: "POST",
+    body: { role },
   });
 }
 

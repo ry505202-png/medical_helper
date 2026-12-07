@@ -43,18 +43,21 @@ describe("App shell, theme, auth, and navigation", () => {
     const fetchMock = vi.spyOn(globalThis, "fetch").mockImplementation((input) => {
       const url =
         typeof input === "string" ? input : input instanceof URL ? input.toString() : input.url;
-      if (url.endsWith("/api/v1/auth/login")) {
-        const currentCalls = fetchMock.mock.calls.length;
-        if (currentCalls === 1) {
-          return Promise.resolve(jsonResponse({ detail: "Invalid credentials" }, 401));
+      if (url.endsWith("/api/v1/auth/demo-session")) {
+        const demoCalls = fetchMock.mock.calls.filter(
+          (call) => typeof call[0] === "string" && call[0].endsWith("/api/v1/auth/demo-session"),
+        ).length;
+        if (demoCalls === 3) {
+          return Promise.resolve(jsonResponse({ detail: "Demo mode is disabled." }, 404));
         }
+        const role = demoCalls === 2 ? "viewer" : "approver";
         return Promise.resolve(
           jsonResponse({
             access_token: "test-jwt-token",
             token_type: "bearer",
             expires_in_seconds: 3600,
-            username: "demo_approver",
-            role: "approver",
+            username: `demo_${role}`,
+            role,
             simulated_data_only: true,
           }),
         );
@@ -121,19 +124,8 @@ describe("App shell, theme, auth, and navigation", () => {
 
     render(<App />);
 
-    fireEvent.change(screen.getByLabelText("User"), { target: { value: "demo_approver" } });
-    fireEvent.change(screen.getByLabelText("Password"), { target: { value: "wrongpass" } });
-    fireEvent.click(screen.getByRole("button", { name: "Sign In" }));
-
     await waitFor(() => {
-      expect(screen.getByRole("alert")).toHaveTextContent("Invalid credentials");
-    });
-
-    fireEvent.change(screen.getByLabelText("Password"), { target: { value: "goodpass123" } });
-    fireEvent.click(screen.getByRole("button", { name: "Sign In" }));
-
-    await waitFor(() => {
-      expect(screen.getByText("demo_approver (approver)")).toBeInTheDocument();
+      expect(screen.getByText("Role: approver")).toBeInTheDocument();
     });
     expect(window.sessionStorage.getItem("medisync_auth_session")).toContain("demo_approver");
 
@@ -141,8 +133,14 @@ describe("App shell, theme, auth, and navigation", () => {
       expect(screen.getByText("No Simulated Data Loaded")).toBeInTheDocument();
     });
 
-    fireEvent.click(screen.getByRole("button", { name: "Sign Out" }));
-    expect(screen.getByRole("heading", { name: "Sign In Required" })).toBeInTheDocument();
-    expect(window.sessionStorage.getItem("medisync_auth_session")).toBeNull();
+    fireEvent.change(screen.getByLabelText("Continue as"), { target: { value: "viewer" } });
+    await waitFor(() => {
+      expect(screen.getByText("Role: viewer")).toBeInTheDocument();
+    });
+
+    fireEvent.change(screen.getByLabelText("Continue as"), { target: { value: "pharmacist" } });
+    await waitFor(() => {
+      expect(screen.getByRole("alert")).toHaveTextContent("Demo mode is disabled.");
+    });
   });
 });

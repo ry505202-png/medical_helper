@@ -1,19 +1,13 @@
 import { expect, test } from "@playwright/test";
 
-const DEMO_PASSWORD = process.env.MEDISYNC_DEMO_PASSWORD ?? "E2eSimulatedPass!2026";
-
-test("full MediSync workflow: login -> critical risk -> AI explanation -> approve transfer -> audit entry", async ({
+test("full MediSync workflow: demo role -> critical risk -> AI explanation -> approve transfer -> audit entry", async ({
   page,
 }) => {
   await page.goto("/");
-  await expect(page.getByRole("heading", { name: "Sign In Required" })).toBeVisible();
 
-  // 1. Login via real POST /api/v1/auth/login
-  await page.getByLabel("User").fill("demo_approver");
-  await page.getByLabel("Password").fill(DEMO_PASSWORD);
-  await page.getByRole("button", { name: "Sign In" }).click();
-
-  await expect(page.getByText("demo_approver (approver)")).toBeVisible();
+  // 1. Auto-starts in Demo Mode as Approver via POST /api/v1/auth/demo-session
+  await expect(page.getByLabel("Continue as")).toHaveValue("approver");
+  await expect(page.getByText("Role: approver")).toBeVisible();
   await expect(page.getByRole("heading", { name: "Supply Intelligence Overview" })).toBeVisible();
 
   // 2. See critical risk (FAC-A / MED-X)
@@ -55,4 +49,24 @@ test("full MediSync workflow: login -> critical risk -> AI explanation -> approv
   await page.reload();
   const reloadedAudit = page.getByRole("region", { name: "Transfer Approval Audit Log" });
   await expect(reloadedAudit.getByText("E2E workflow verification approval")).toBeVisible();
+});
+
+test("all navigation tabs load data without error banners", async ({ page }) => {
+  await page.goto("/");
+  await expect(page.getByText("Role: approver")).toBeVisible();
+
+  const tabs = [
+    { name: "Overview", heading: "Supply Intelligence Overview" },
+    { name: "Stockout Risks", heading: "Predictive Stockout Risks" },
+    { name: "Expiry", heading: "FEFO Expiry Intelligence" },
+    { name: "Redistribution", heading: "Smart Redistribution Proposals" },
+    { name: "Procurement", heading: "Procurement Planning (Residual Shortages)" },
+    { name: "AI Assistant", heading: "AI Decision Intelligence Assistant" },
+  ];
+
+  for (const tab of tabs) {
+    await page.getByRole("link", { name: tab.name }).click();
+    await expect(page.getByRole("heading", { name: tab.heading })).toBeVisible();
+    await expect(page.getByRole("alert")).toHaveCount(0);
+  }
 });

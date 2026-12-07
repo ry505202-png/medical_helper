@@ -47,3 +47,9 @@
 - **Static Analysis (`bandit -r app`):** `0` issues across `5,941` lines of Python (`0` skipped lines).
 - **Dependency Audit (`pip-audit -r requirements.txt -r requirements-dev.txt`):** `No known vulnerabilities found` across all pinned backend dependencies.
 - **Automated Security Tests (`backend/tests/test_security.py`):** Verifies Argon2id hashing, expired/forged/disabled-user JWT rejection (`401`), role escalation blocking (`403`/`422`), SQL & prompt-injection defenses, `413` request size cap, HSTS/CSP/`nosniff` headers, and generic `500` error handling.
+
+## Demo Mode Guardrails
+
+- `MEDISYNC_DEMO_MODE` defaults to `false` and is **rejected at startup** if `MEDISYNC_ENVIRONMENT=production`.
+- `POST /api/v1/auth/demo-session` is rate-limited (`30/minute`), accepts only the strict `UserRole` enum (`viewer`, `pharmacist`, `approver`), returns `404` when demo mode is off, and never logs tokens.
+- Backend RBAC (`viewer` read-only, `approver` required for transfer approval/rejection) and immutable audit logging remain enforced in demo mode.
