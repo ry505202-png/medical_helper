@@ -1,0 +1,39 @@
+repos:
+  - repo: local
+    hooks:
+      - id: ruff-check
+        name: ruff check (backend)
+        entry: ruff check
+        language: system
+        types: [python]
+        files: ^backend/
+      - id: black-check
+        name: black check (backend)
+        entry: black --check
+        language: system
+        types: [python]
+        files: ^backend/
+      - id: mypy-check
+        name: mypy type-check (backend)
+        entry: mypy --config-file backend/pyproject.toml
+        language: system
+        types: [python]
+        files: ^backend/
+      - id: frontend-eslint
+        name: eslint (frontend)
+        entry: npm --prefix frontend run lint
+        language: system
+        pass_filenames: false
+        files: ^frontend/src/.*\.(ts|tsx)$
+      - id: frontend-prettier
+        name: prettier check (frontend)
+        entry: npm --prefix frontend run format:check
+        language: system
+        pass_filenames: false
+        files: ^frontend/src/.*\.(ts|tsx|css)$
+      - id: frontend-typecheck
+        name: tsc type-check (frontend)
+        entry: npm --prefix frontend run typecheck
+        language: system
+        pass_filenames: false
+        files: ^frontend/src/.*\.(ts|tsx)$

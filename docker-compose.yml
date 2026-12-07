@@ -1,0 +1,24 @@
+services:
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    environment:
+      MEDISYNC_ENVIRONMENT: development
+      MEDISYNC_SIMULATED_DATA_ONLY: "true"
+      MEDISYNC_DATABASE_URL: sqlite:////tmp/medisync.db
+      MEDISYNC_CORS_ORIGINS: http://localhost:5173,http://localhost:4173,http://localhost:8080
+      MEDISYNC_JWT_SECRET_KEY: ${MEDISYNC_JWT_SECRET_KEY:-local-docker-dev-jwt-secret-key-32-chars}
+      MEDISYNC_DEMO_PASSWORD: ${MEDISYNC_DEMO_PASSWORD:-MediSyncDockerDemo!2026}
+      MEDISYNC_GEMINI_API_KEY: ${MEDISYNC_GEMINI_API_KEY:-}
+    ports:
+      - "8000:8000"
+
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    depends_on:
+      - backend
+    ports:
+      - "8080:80"

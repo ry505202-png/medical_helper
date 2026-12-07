@@ -1,0 +1,1 @@
+"""MediSync backend application package."""
